@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Plant Identifier</title>
+<style>
+body{font-family:Segoe UI,Arial;background:#e8f5e9;margin:0;padding:24px;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.08);width:360px;text-align:center}
+h1{margin:0 0 8px;color:#2e7d32}
+input[type=file]{width:100%;padding:12px;border-radius:8px;border:1px dashed #c8e6c9;background:#fcfff6;cursor:pointer}
+img#preview{max-width:100%;margin-top:12px;border-radius:8px}
+button{margin-top:12px;background:#2e7d32;color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer}
+pre{white-space:pre-wrap;text-align:left;background:#f1f8e9;padding:10px;border-radius:8px;margin-top:12px;font-size:13px}
+.error{color:#c62828;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🌿 AI Plant Identifier</h1>
+<p>Upload a photo and click Identify.</p>
+<input id="file" type="file" accept="image/*">
+<img id="preview" src="" alt="">
+<div>
+<button id="identify">Identify Plant</button>
+</div>
+<div id="status"></div>
+<pre id="result"></pre>
+<div id="error" class="error"></div>
+</div>
+
+<script>
+const backendUrl = "http://127.0.0.1:8000/identify";
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+const result = document.getElementById('result');
+const status = document.getElementById('status');
+const error = document.getElementById('error');
+
+let currentFile = null;
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files[0];
+  error.textContent = '';
+  result.textContent = '';
+  status.textContent = '';
+  if (!f) { preview.src = ''; currentFile = null; return; }
+  currentFile = f;
+  preview.src = URL.createObjectURL(f);
+});
+
+document.getElementById('identify').addEventListener('click', async () => {
+  if (!currentFile) { alert('Select an image first'); return; }
+  status.textContent = 'Identifying...';
+  result.textContent = '';
+  error.textContent = '';
+  const fd = new FormData();
+  fd.append('file', currentFile);
+  try {
+    const resp = await fetch(backendUrl, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if(data.error){
+      throw new Error(data.error);
+    }
+    status.textContent = 'Done';
+    result.textContent = `Plant Name: ${data.plant_name}\nDescription: ${data.description}`;
+  } catch (err) {
+    console.error(err);
+    error.textContent = 'Error: ' + err.message;
+    status.textContent = '';
+  }
+});
+</script>
+</body>
+</html>
